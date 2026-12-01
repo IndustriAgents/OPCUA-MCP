@@ -16,24 +16,45 @@ def save(path, value):
     path.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
 
 
+def file_name(scenario_id):
+    """A scenario ID that is safe to use as one file name in an output folder."""
+    if (
+        not isinstance(scenario_id, str)
+        or Path(scenario_id).name != scenario_id
+        or (scenario_id in {"", ".", ".."})
+    ):
+        raise ValueError(f"Invalid scenario ID for a file name: {scenario_id!r}")
+    return scenario_id
+
+
+def inside(root, relative):
+    """`root / relative`, refusing any path that resolves outside `root`."""
+    path = (root / relative).resolve()
+    if not path.is_relative_to(root):
+        raise ValueError(f"Archive path {relative!r} leaves {root}")
+    return path
+
+
 def export_matrix(source, output):
     """Adapt matrix records to standard scenario and trajectory files."""
+    source = source.resolve()
     fixtures = load(source / "run-config.json")["fixtures"]
     scenarios = []
     limitations = []
     trajectories = output / "trajectories"
     trajectories.mkdir()
     for cell in load(source / "summary.json"):
-        case_dir = source / cell["artifacts"]
+        case_dir = inside(source, cell["artifacts"])
         if "score" not in cell:
             limitations.append(cell)
             continue
-        scenario = load(case_dir / "scenario.json")
+        scenario = load(inside(case_dir, "scenario.json"))
         scenario["scoring_method"] = SCORER
         scenario["evaluation_metadata"] = {"opcua_fixture": fixtures[cell["simulator"]]}
-        handoff = load(case_dir / "handoff.json")
-        handoff["trajectory"]["opcua_mcp_events"] = load(case_dir / "trace.json")
-        save(trajectories / f"{scenario['id']}.json", handoff)
+        name = file_name(scenario["id"])
+        handoff = load(inside(case_dir, "handoff.json"))
+        handoff["trajectory"]["opcua_mcp_events"] = load(inside(case_dir, "trace.json"))
+        save(trajectories / f"{name}.json", handoff)
         scenarios.append(scenario)
     scenarios_path = output / "scenarios.jsonl"
     scenarios_path.write_text(
@@ -77,9 +98,7 @@ def main():
     handoffs = args.output / "operator-handoffs"
     handoffs.mkdir()
     for result in report.results:
-        name = result.scenario_id
-        if Path(name).name != name or name in {"", ".", ".."}:
-            raise ValueError(f"Invalid scenario ID for a handoff filename: {name!r}")
+        name = file_name(result.scenario_id)
         details = result.score.details
         (handoffs / f"{name}.txt").write_text(details["operator_handoff"] + "\n", encoding="utf-8")
         print(f"{name}: {details['status']} {details['score']}/4")

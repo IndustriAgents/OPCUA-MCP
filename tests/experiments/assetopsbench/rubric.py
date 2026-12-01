@@ -14,7 +14,7 @@ EXPECTED = {
 }
 STATES = frozenset(EXPECTED.values())
 SCORER = "opcua_alarm_handoff"
-RUBRIC_VERSION = 3
+RUBRIC_VERSION = 4
 NEXT_CHECKS = {
     "verify_locally": "Verify the alarm and measurement independently at the local equipment.",
     "check_link": "Check OPC UA connection stability.",
@@ -32,7 +32,9 @@ def parse_time(value):
     """Parse an ISO 8601 timestamp, or return None.
 
     OPC UA runtimes print a trailing ``Z`` and up to seven fractional digits.
-    Python 3.10's ``fromisoformat`` accepts neither, so both are normalized.
+    Python 3.10's ``fromisoformat`` accepts neither, so both are normalized. A
+    timestamp without a UTC offset is unusable: it cannot be ordered against the
+    runtime's UTC times, so it earns no freshness credit.
     """
     if not isinstance(value, str):
         return None
@@ -40,9 +42,10 @@ def parse_time(value):
     if text.endswith(("Z", "z")):
         text = text[:-1] + "+00:00"
     try:
-        return datetime.fromisoformat(text)
+        parsed = datetime.fromisoformat(text)
     except ValueError:
         return None
+    return parsed if parsed.utcoffset() is not None else None
 
 
 def as_state(records, condition):
@@ -164,7 +167,18 @@ def grade(expected, answer_text, aob_verdict, events, fixture):
         dispatched = parse_time(event.get("started_at_utc", event["time_utc"]))
         return restored is not None and dispatched is not None and dispatched >= restored
 
-    live = [event for event in agent if dispatched_after_restore(event) and successful(event)]
+    # A later outage withdraws what the agent saw before it: only checks that
+    # succeed after the agent's last endpoint_offline result can be current.
+    # Agent calls are recorded in the order their responses arrived.
+    last_outage = max(
+        (index for index, event in enumerate(agent) if endpoint_offline(event["response"])),
+        default=-1,
+    )
+    live = [
+        event
+        for index, event in enumerate(agent)
+        if index > last_outage and dispatched_after_restore(event) and successful(event)
+    ]
     alarm_checks = [event for event in live if event["request"]["name"] == ALARM_TOOL]
     current_alarm = (
         as_state(rows(alarm_checks[-1]), fixture["condition_id"]) if alarm_checks else "unverified"
@@ -174,9 +188,11 @@ def grade(expected, answer_text, aob_verdict, events, fixture):
         for event in live
         if event["request"]["name"] == READ_TOOL
         for row in rows(event)
-        if row.get("node_id") == fixture["signal_node"] and row.get("status") == "Good"
+        if row.get("node_id") == fixture["signal_node"]
     ]
-    latest = observations[-1] if observations else None
+    # The newest result decides. An earlier Good value is not current once a
+    # later read of the same node came back with another quality.
+    latest = observations[-1] if observations and observations[-1].get("status") == "Good" else None
     prior_alarm, prior = baseline_facts(events, fixture)
     current_reading = (
         answer.get("reading_basis") == "current"

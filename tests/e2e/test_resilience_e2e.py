@@ -19,13 +19,13 @@ import os
 import signal
 import sys
 import tempfile
-from datetime import datetime, timezone
+from datetime import datetime
 from urllib.parse import urlsplit
 
 import pytest
 from asyncua import Client, Server, ua
 from asyncua.common.callback import CallbackType, ServerItemCallback
-from conftest import ALARM_CONDITION_NODE_ID, ALARM_TEMPERATURE_NODE_ID, _free_port
+from conftest import ALARM_CONDITION_NODE_ID, ALARM_TEMPERATURE_NODE_ID
 from fixtures.relay import Relay
 from mcp import ClientSession
 from mcp.client.stdio import stdio_client
@@ -597,74 +597,90 @@ async def _settle_alarm(control, active: bool, timeout: float = 10) -> None:
         await asyncio.sleep(0.1)
 
 
+def _sampled_at(record: dict) -> datetime:
+    return datetime.fromisoformat(record["source_timestamp"].replace("Z", "+00:00"))
+
+
+def _condition_states(result) -> set[bool]:
+    return {
+        record["active"]
+        for record in records_of(result)
+        if record["condition_id"] == ALARM_CONDITION_NODE_ID
+    }
+
+
 @pytest.mark.parametrize(
     ("value", "active"), [(20.0, False), (108.0, True)], ids=["cleared", "still-active"]
 )
 async def test_an_alarm_refresh_after_an_outage_reports_the_state_it_finds(
-    impl, alarm_opcua_server, value, active
+    impl, owned_alarm_opcua_server, value, active
 ):
     """After a network outage, the alarm and the reading are read fresh.
 
-    The alarm changes while the MCP server cannot reach the endpoint. When the
-    path returns, the first successful alarm refresh must report the condition as
-    it is now, and the reading must carry a newer source timestamp. An answer
-    served from before the outage would mislead an operator handoff. This is the
-    deterministic half of the AssetOpsBench alarm experiment in
-    `tests/experiments/assetopsbench`, without a model.
-    """
-    endpoint = urlsplit(alarm_opcua_server)
-    async with Client(alarm_opcua_server, timeout=5) as control:
-        temperature = control.get_node(ALARM_TEMPERATURE_NODE_ID)
-        # A fresh, unacknowledged alarm, so it is still retained once it clears.
-        await temperature.write_value(20.0)
-        await _settle_alarm(control, False)
-        await temperature.write_value(100.0)
-        await _settle_alarm(control, True)
-        before = await temperature.read_data_value()
+    One MCP session reads the active alarm and its measurement, then loses the
+    link. The alarm clears or stays active while the session cannot see it. When
+    the link returns, the same session's first successful alarm refresh must
+    report the condition as it is now, and its next reading must carry a newer
+    source timestamp. An answer served from before the outage would mislead an
+    operator handoff. This is the deterministic half of the AssetOpsBench alarm
+    experiment in `tests/experiments/assetopsbench`, without a model.
 
-        relay = Relay(endpoint.port, port=_free_port())
-        relay_url = f"opc.tcp://127.0.0.1:{relay.port}{endpoint.path}"
-        try:
+    The simulator is this test's own: the relay is loopback, and the test changes
+    the alarm behind the MCP server's back.
+    """
+    endpoint = urlsplit(owned_alarm_opcua_server)
+    relay = Relay(endpoint.port)
+    await relay.open()
+    relay_url = f"opc.tcp://127.0.0.1:{relay.port}{endpoint.path}"
+    try:
+        async with Client(owned_alarm_opcua_server, timeout=5) as control:
+            temperature = control.get_node(ALARM_TEMPERATURE_NODE_ID)
+            await temperature.write_value(100.0)
+            await _settle_alarm(control, True)
+
             async with connect(params_for(impl, relay_url)) as session:
-                outage = [
-                    await session.call_tool("list_active_alarms", {"timeout_seconds": 2}),
-                    await session.call_tool(
-                        "read_opcua_nodes", {"node_ids": [ALARM_TEMPERATURE_NODE_ID]}
-                    ),
-                ]
-                for result in outage:
-                    assert result.is_error, f"{impl}: answered with the path down"
-                    assert text_of(result).startswith("endpoint_offline: "), text_of(result)
+                alarms = await session.call_tool("list_active_alarms", {"timeout_seconds": 2})
+                assert not alarms.is_error, f"{impl}: {text_of(alarms)}"
+                assert _condition_states(alarms) == {True}, f"{impl}: {records_of(alarms)}"
+                baseline = await read_until_ok(session, ALARM_TEMPERATURE_NODE_ID)
+                before = records_of(baseline)[0]
+                assert (before["value"], before["status"]) == (100.0, "Good"), before
+
+                await relay.close()
+                # The first calls may fail as a lost connection before the runtime
+                # reports the endpoint offline. Either way, none may answer.
+                for tool, arguments in (
+                    ("list_active_alarms", {"timeout_seconds": 2}),
+                    ("read_opcua_nodes", {"node_ids": [ALARM_TEMPERATURE_NODE_ID]}),
+                ):
+                    result = await asyncio.wait_for(session.call_tool(tool, arguments), 60)
+                    assert result.is_error, (
+                        f"{impl}: {tool} answered with the link down: {text_of(result)}"
+                    )
 
                 await temperature.write_value(value)
                 await _settle_alarm(control, active)
                 await relay.open()
 
                 refresh = None
-                for _ in range(30):
+                for _ in range(60):
                     refresh = await session.call_tool("list_active_alarms", {"timeout_seconds": 2})
                     if not refresh.is_error:
                         break
                     await asyncio.sleep(0.5)
                 assert not refresh.is_error, f"{impl}: never recovered: {text_of(refresh)}"
                 reading = await read_until_ok(session, ALARM_TEMPERATURE_NODE_ID)
-        finally:
-            await relay.close()
+    finally:
+        await relay.close()
 
-    conditions = [
-        record
-        for record in records_of(refresh)
-        if record["condition_id"] == ALARM_CONDITION_NODE_ID
-    ]
-    assert conditions, f"{impl}: the retained condition is missing: {records_of(refresh)}"
-    assert {record["active"] for record in conditions} == {active}, (
-        f"{impl}: the refresh reported the pre-outage state: {conditions}"
+    assert _condition_states(refresh) == {active}, (
+        f"{impl}: the first refresh after the outage did not report active={active}: "
+        f"{records_of(refresh)}"
     )
-    record = records_of(reading)[0]
-    assert (record["value"], record["status"]) == (value, "Good"), record
-    sampled = datetime.fromisoformat(record["source_timestamp"].replace("Z", "+00:00"))
-    assert sampled > before.SourceTimestamp.replace(tzinfo=timezone.utc), (
-        f"{impl}: the reading is not newer than the pre-outage sample: {record}"
+    after = records_of(reading)[0]
+    assert (after["value"], after["status"]) == (value, "Good"), after
+    assert _sampled_at(after) > _sampled_at(before), (
+        f"{impl}: the reading is not newer than the one before the outage: {before} {after}"
     )
 
 

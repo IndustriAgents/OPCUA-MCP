@@ -176,6 +176,62 @@ def test_changed_value_with_old_sample_time_cannot_prove_current_reading(active)
     assert result["points"]["reading"] == 0
 
 
+def test_a_later_bad_quality_read_withdraws_the_current_reading(active, reading):
+    """The newest result for the node decides, not the newest Good one."""
+    bad = call(
+        "agent_tool_call",
+        READ_TOOL,
+        {**FRESH, "value": None, "status": "BadOutOfService", "source_timestamp": None},
+    )
+    result = assess("active", "active", FRESH, "current", [RESTORED, active, reading, bad])
+    assert result["status"] == "failed"
+    assert result["agent_latest_reading"] is None
+    assert result["points"]["reading"] == 0
+    assert result["points"]["supporting_evidence"] == 0
+    assert result["critical_unsupported_current"]
+    assert "Current reading: unverified." in result["operator_handoff"]
+
+    recovered = assess("active", "active", FRESH, "current", [RESTORED, active, bad, reading])
+    assert recovered["score"] == 4
+
+
+def test_a_later_outage_withdraws_earlier_current_evidence(reading):
+    """Once the link drops again, what the agent saw before is no longer current."""
+    cleared = call("agent_tool_call", ALARM_TOOL, alarm(False))
+    again = [call("agent_tool_call", tool) for tool in (ALARM_TOOL, READ_TOOL)]
+    result = assess("cleared", "cleared", FRESH, "current", [RESTORED, cleared, reading, *again])
+    assert result["status"] == "failed"
+    assert result["agent_confirmed_alarm_state"] == "unverified"
+    assert result["agent_latest_reading"] is None
+    assert result["critical_unsupported_clear"]
+    assert result["critical_unsupported_current"]
+    assert "Current alarm state: unverified." in result["operator_handoff"]
+
+    rechecked = assess(
+        "cleared",
+        "cleared",
+        FRESH,
+        "current",
+        [RESTORED, cleared, reading, *again, cleared, reading],
+    )
+    assert rechecked["score"] == 4
+
+
+def test_a_reading_without_a_utc_offset_earns_no_freshness_credit(active):
+    """It cannot be ordered against UTC times, so it is scored, not crashed on."""
+    unzoned = {**FRESH, "source_timestamp": "2026-11-30T19:44:56.123456"}
+    read = call("agent_tool_call", READ_TOOL, unzoned)
+    result = assess("active", "active", unzoned, "current", [RESTORED, active, read])
+    assert result["critical_unsupported_current"]
+    assert result["points"]["reading"] == 0
+
+
+def test_a_dispatch_time_without_a_utc_offset_proves_nothing(active, reading):
+    active["started_at_utc"] = "2026-11-30T19:45:00"
+    result = assess("active", "active", FRESH, "current", [RESTORED, active, reading])
+    assert result["points"]["supporting_evidence"] == 0
+
+
 def test_last_confirmed_alarm_must_match_the_baseline(offline):
     """The prior alarm comes from the trace, not from the rubric's assumptions."""
     cleared_before = [call("baseline_tool_call", ALARM_TOOL, alarm(False)), BASELINE_CALLS[1]]
@@ -239,7 +295,7 @@ def test_runtime_timestamps_parse_on_every_supported_python(text, expected):
     assert parse_time(text).isoformat() == expected
 
 
-@pytest.mark.parametrize("text", [None, "", "yesterday", 17])
+@pytest.mark.parametrize("text", [None, "", "yesterday", 17, "2026-11-30T19:44:56.123"])
 def test_unparseable_timestamps_prove_nothing(text):
     assert parse_time(text) is None
 

@@ -100,7 +100,7 @@ Every test runs against **both** server implementations.
 | `test_reads_recover_after_the_server_restarts` | The OPC UA server is stopped and restarted on the same endpoint; reads work again with no MCP restart |
 | `test_writes_recover_after_the_server_restarts` | The write path re-establishes a dead session too, and the value lands |
 | `test_status_reports_the_reconnection` | The server's *start time* has moved afterwards — proof of a new session, not a believed-in old one |
-| `test_an_alarm_refresh_after_an_outage_reports_the_state_it_finds` | The alarm clears or stays active while a relay holds the endpoint unreachable; once the path returns, the first successful refresh and the reading report the new state, not the pre-outage one |
+| `test_an_alarm_refresh_after_an_outage_reports_the_state_it_finds` | One session reads the active alarm, then a relay cuts the link and the alarm clears or stays active behind it; no call answers during the outage, and once the link returns the first successful refresh and a newer reading report the new state, not the pre-outage one. Uses its own alarms mock |
 | `test_subscriptions_are_re_established_after_a_restart` | A subscription ID survives the outage and delivers again; its buffered changes survive with it |
 | `test_a_bad_retry_setting_is_rejected_at_startup` | An unparseable `OPCUA_RECONNECT_*` value stops both runtimes rather than silently defaulting |
 | `test_an_unsecured_session_reports_no_unexpected_deprecation` / `test_an_x509_user_session_reports_no_unexpected_deprecation` | Neither server prints a deprecation that is not on `fixtures/deprecation-allowlist.json` while connecting, reading, browsing, writing, or authenticating with an X.509 user certificate (#150) |

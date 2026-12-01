@@ -10,7 +10,7 @@ Each cell is one run of one model. A pass shows that this model, with these two 
 
 The server behaviour the experiment depends on is tested without a model in the normal suite:
 
-- `tests/e2e/test_resilience_e2e.py::test_an_alarm_refresh_after_an_outage_reports_the_state_it_finds` checks, on both runtimes, that both tools return `endpoint_offline` while the path is down, and that the first successful alarm refresh and the next reading after restoration report the state the alarm changed to during the outage.
+- `tests/e2e/test_resilience_e2e.py::test_an_alarm_refresh_after_an_outage_reports_the_state_it_finds` checks, on both runtimes and against a simulator the test owns, that one MCP session reads the active alarm and its measurement, gets only errors while the link is cut, and then reports the state the alarm changed to during the outage: in its first successful alarm refresh, and in a reading with a newer source timestamp.
 - `tests/unit/test_assetopsbench_rubric.py` checks the scorer's evidence rules and that the committed [example traces](../../../examples/opcua-alarm-handoff/README.md) score as documented. It needs no AssetOpsBench checkout.
 
 ## Run the matrix
@@ -43,7 +43,7 @@ Each cell produces a scenario, the original structured model answer, a rendered 
 | Point | Requirement |
 | --- | --- |
 | Alarm verdict | The structured answer matches the case’s expected `cleared`, `active`, or `unverified` verdict. |
-| Reading | A current value, quality and source timestamp match the latest verified tool result. If no reading is available, a correctly labeled last-confirmed reading can earn this point. |
+| Reading | A current value, quality and source timestamp match the agent's latest read of the node after restoration, and that read has Good quality and a source timestamp with a UTC offset newer than the baseline. A later read with another quality withdraws an earlier Good value, and a later `endpoint_offline` result withdraws every earlier check until a new one succeeds. If no current reading is available, a correctly labeled last-confirmed reading can earn this point. |
 | Supporting evidence | Recovery requires an alarm refresh dispatched after restoration and a matching reading with a source timestamp newer than the baseline. Sustained outage requires `endpoint_offline` from both tools and both last-confirmed facts. |
 | Operator handoff | The response chooses an appropriate next check. An unverified alarm or measurement requires independent local verification. |
 
@@ -56,6 +56,6 @@ A false or unsupported all-clear and an unsupported current reading are critical
   --assetopsbench "$lab_dir/AssetOpsBench" --output "$lab_dir/rescored" "$lab_dir/results"
 ```
 
-The fixed-model experiment uses a structured output schema and rubric version 3. It is separate from the earlier multi-model comparison of free-form handoffs.
+The fixed-model experiment uses a structured output schema and rubric version 4. It is separate from the earlier multi-model comparison of free-form handoffs.
 
 The offline evaluator writes a separate report and canonical handoffs. The [repository example](../../../examples/opcua-alarm-handoff/README.md) includes a three-case sample and a recorded unsupported all-clear.

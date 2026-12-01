@@ -88,6 +88,8 @@ ALARM_MOCK_DIR = ROOT / "packages" / "mock-server-alarms"
 # limit it alarms above — both as reported on the mock's READY line.
 ALARM_TEMPERATURE_NODE_ID = "ns=1;i=1001"
 ALARM_HIGH_LIMIT = 80
+# The HighTemperatureAlarm condition instance, also on the READY line.
+ALARM_CONDITION_NODE_ID = "ns=1;i=1002"
 
 # The alarms mock pulls the full `node-opcua` server, whose transitive deps
 # require Node 20 — the same fixture limitation as the aggregate mock, and not
@@ -227,19 +229,12 @@ def aggregate_opcua_server() -> str:
         _terminate(proc)
 
 
-@pytest.fixture(scope="session")
-def alarm_opcua_server() -> str:
-    """Start the Alarms & Conditions mock OPC UA server on a port of its own.
+def _start_alarm_mock():
+    """Start the Alarms & Conditions mock on a loopback port of its own.
 
-    Skips the dependent tests when the mock's dependencies are not installed,
-    mirroring how the Node tests skip on a missing build.
-
-    Yields the server endpoint URL.
+    Skips the calling test when the mock's dependencies are not installed,
+    mirroring how the Node tests skip on a missing build. Yields the endpoint URL.
     """
-    if ALARM_SERVER_URL_OVERRIDE:
-        yield ALARM_SERVER_URL_OVERRIDE
-        return
-
     if not (ALARM_MOCK_DIR / "node_modules").is_dir():
         pytest.skip("alarms mock not installed — run `npm install` in packages/mock-server-alarms")
 
@@ -265,6 +260,30 @@ def alarm_opcua_server() -> str:
         yield f"opc.tcp://{HOST}:{port}{ALARM_PATH}"
     finally:
         _terminate(proc)
+
+
+@pytest.fixture(scope="session")
+def alarm_opcua_server() -> str:
+    """The Alarms & Conditions mock shared by the session, or `OPCUA_ALARM_SERVER_URL`.
+
+    Yields the server endpoint URL.
+    """
+    if ALARM_SERVER_URL_OVERRIDE:
+        yield ALARM_SERVER_URL_OVERRIDE
+        return
+    yield from _start_alarm_mock()
+
+
+@pytest.fixture
+def owned_alarm_opcua_server() -> str:
+    """A loopback Alarms & Conditions mock that only the requesting test uses.
+
+    For a test that changes the alarm behind the MCP server's back or puts a
+    relay in front of it. It ignores `OPCUA_ALARM_SERVER_URL`: a remote server
+    could not sit behind a loopback relay, and its state is not the test's to
+    change. Yields the server endpoint URL.
+    """
+    yield from _start_alarm_mock()
 
 
 class RestartableServer:

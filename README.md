@@ -442,6 +442,7 @@ same nodes and methods. All settings, value limits and policy files:
 | [Configuration](docs/configuration.md) | Every setting, profiles, allowlists, value bounds, secure connections, reconnection |
 | [Tools](docs/tools.md) | Full tool reference, result shapes, request limits, partial results |
 | [Examples](docs/examples.md) | Every tool with real calls and responses against the mock plant |
+| [Alarm handoff example](examples/opcua-alarm-handoff/README.md) | Recorded outage and recovery traces with an AssetOpsBench scorer |
 | [Security](SECURITY.md) | What is and is not verified, the audit trail, reporting a vulnerability |
 | [Certificates](docs/certificates.md) | Generating a client certificate a server will accept |
 | [Compatibility](docs/compatibility.md) | Servers tested, and where the Python and Node runtimes differ |

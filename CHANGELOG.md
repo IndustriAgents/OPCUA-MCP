@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Examples and tests: add recorded OPC UA alarm handoffs, an offline
+  AssetOpsBench evidence scorer, and an opt-in fixed-model experiment. An e2e
+  test now checks on both runtimes that an alarm refresh after a network outage
+  reports the alarm's new state, and unit tests cover the scorer and the
+  committed example traces.
+
 - Python tooling: update pytest-asyncio from 1.4.1 to 1.4.1.post1 (#270).
 
 - Python tooling: update Ruff from 0.17.2 to 0.17.3 and pytest from 9.1.1 to 9.2.0 (#269).

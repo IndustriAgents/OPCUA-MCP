@@ -88,6 +88,8 @@ ALARM_MOCK_DIR = ROOT / "packages" / "mock-server-alarms"
 # limit it alarms above — both as reported on the mock's READY line.
 ALARM_TEMPERATURE_NODE_ID = "ns=1;i=1001"
 ALARM_HIGH_LIMIT = 80
+# The HighTemperatureAlarm condition instance, also on the READY line.
+ALARM_CONDITION_NODE_ID = "ns=1;i=1002"
 
 # The alarms mock pulls the full `node-opcua` server, whose transitive deps
 # require Node 20 — the same fixture limitation as the aggregate mock, and not

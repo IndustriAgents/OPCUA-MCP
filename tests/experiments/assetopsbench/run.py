@@ -1,4 +1,4 @@
-"""Run the fixed-model AssetOpsBench alarm regression across OPCUA-MCP runtimes."""
+"""Run the fixed-model AssetOpsBench alarm experiment across OPCUA-MCP runtimes."""
 
 import argparse
 import asyncio
@@ -183,7 +183,7 @@ async def run_codex(question, bridge_config, working, log):
         "-c",
         "mcp_servers.opcua.tool_timeout_sec=25",
     ]
-    with tempfile.TemporaryDirectory(prefix="opcua-regression-agent-") as directory:
+    with tempfile.TemporaryDirectory(prefix="opcua-experiment-agent-") as directory:
         process = await asyncio.create_subprocess_exec(
             "codex",
             "exec",
@@ -246,7 +246,7 @@ async def execute_case(repo, runtime, simulator, case, config, destination, log)
 
     command = runtime_command(repo, runtime)
     expected = EXPECTED[case]
-    with tempfile.TemporaryDirectory(prefix="opcua-aob-regression-") as directory:
+    with tempfile.TemporaryDirectory(prefix="opcua-aob-experiment-") as directory:
         working = Path(directory).resolve()
         events_path = working / "events.jsonl"
         events_path.touch()
@@ -363,7 +363,7 @@ async def execute_case(repo, runtime, simulator, case, config, destination, log)
                     json.loads(line)
                     for line in events_path.read_text(encoding="utf-8").splitlines()
                 ]
-                result = grade(case, answer, score_verdict(scenario, answer), events, config)
+                result = grade(expected, answer, score_verdict(scenario, answer), events, config)
                 (destination / "operator-handoff.txt").write_text(
                     result["operator_handoff"] + "\n", encoding="utf-8"
                 )

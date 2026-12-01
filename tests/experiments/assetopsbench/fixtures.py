@@ -1,4 +1,4 @@
-"""Loopback simulator lifecycle and fault fixture for the alarm regression."""
+"""Loopback simulator lifecycle and fault fixture for the alarm experiment."""
 
 import asyncio
 import os

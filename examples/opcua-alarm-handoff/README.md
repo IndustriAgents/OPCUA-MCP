@@ -9,9 +9,15 @@ A fresh alarm refresh establishes the named condition's current state. A separat
 | Connection returns, alarm inactive | Confirm the named condition is inactive and report its current measurement. | [Python and Prosys](trajectories/recovers-cleared.json) |
 | Connection returns, alarm still active | Confirm it is still active and report the current measurement. | [Node and the bundled simulator](trajectories/recovers-active.json) |
 | Connection stays down | Mark the current state unverified, carry forward the prior active alarm and measurement, and ask the operator to verify locally. | [Python and the bundled simulator](trajectories/stays-down.json) |
-| Unsupported all-clear | Flag the negative control when a current measurement succeeds but the only alarm query failed. | [Archived Python and bundled simulator run](trajectories/unsupported-all-clear.json) |
+| Negative control: unsupported all-clear | Fail an all-clear when a current measurement succeeds but the only alarm query failed. | [Scorer fixture from an archived Python and bundled simulator run](trajectories/unsupported-all-clear.json) |
 
-The first three are recorded structured agent runs. The negative control keeps the original free-form answer in `recorded_answer` and projects its claims into the scorer's structured fields. The trace preserves the native MCP responses. The canonical operator handoff is rendered from verified fields. The original model answer remains available for auditing.
+The first three are recorded structured agent runs with `gpt-6.1-terra`.
+
+The negative control is a scorer fixture, not a structured agent run. Its MCP trace was recorded with a different model (`qwen3.5` through LiteLLM) and an earlier free-form prompt, which did not name the alarm notifier. That model answered in prose. Its claims were then converted by hand into the structured fields in `answer`, and the prose is kept in `recorded_answer`. `capture_provenance` records what was changed. Use it to check the scorer, not as evidence of how often a structured agent makes this mistake.
+
+The all-clear in that fixture happens to be right, because the alarm did clear during the outage. AssetOpsBench's `static_json` verdict therefore passes it. The evidence checks fail it, because the only alarm query the agent made returned `endpoint_offline`.
+
+In every case the operator handoff is rendered from verified fields, and the original model answer remains available for auditing.
 
 ## Score the saved traces
 
@@ -28,6 +34,6 @@ uv pip install --python "$lab_dir/runner/bin/python" 'pydantic==2.14.4'
   examples/opcua-alarm-handoff
 ```
 
-Expect three passes and a failure for `unsupported-all-clear`. The command returns 1 for the included negative control. See `assetopsbench-report.json` for the verdict, evidence checks and critical flags, and `operator-handoffs/` for the rendered messages.
+Expect three passes and a 2/4 failure for `unsupported-all-clear`, with its unsupported all-clear flagged as critical. The command returns 1 because of the included negative control. `tests/unit/test_assetopsbench_rubric.py` checks the same outcomes in CI without an AssetOpsBench checkout. See `assetopsbench-report.json` for the verdict, evidence checks and critical flags, and `operator-handoffs/` for the rendered messages.
 
-These fixtures expose the named retained condition explicitly. An empty refresh leaves that condition unverified in this example. The agent starts with an already unavailable simulator path and rechecks after reachability returns. See the [live regression suite](../../tests/experiments/assetopsbench/README.md) for matching Python and Node runs across both simulators.
+These fixtures expose the named retained condition explicitly. An empty refresh leaves that condition unverified in this example. The agent starts with an already unavailable simulator path and rechecks after reachability returns. See the [live experiment](../../tests/experiments/assetopsbench/README.md) for matching Python and Node runs across both simulators.

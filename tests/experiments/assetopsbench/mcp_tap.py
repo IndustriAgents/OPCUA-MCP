@@ -17,7 +17,7 @@ def utc_now():
 
 
 def main():
-    config = json.loads(Path(sys.argv[1]).read_text())
+    config = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
     env = {
         **{key: value for key, value in os.environ.items() if not key.startswith("OPCUA_")},
         "OPCUA_SERVER_URL": config["endpoint"],

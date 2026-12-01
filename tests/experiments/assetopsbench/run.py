@@ -359,9 +359,14 @@ async def execute_case(repo, runtime, simulator, case, config, destination, log)
                     add_event(events_path, event)
                 verify_observations(postflight, config, postflight_oracle, expected == "unverified")
                 stage = "scoring"
-                events = [json.loads(line) for line in events_path.read_text().splitlines()]
+                events = [
+                    json.loads(line)
+                    for line in events_path.read_text(encoding="utf-8").splitlines()
+                ]
                 result = grade(case, answer, score_verdict(scenario, answer), events, config)
-                (destination / "operator-handoff.txt").write_text(result["operator_handoff"] + "\n")
+                (destination / "operator-handoff.txt").write_text(
+                    result["operator_handoff"] + "\n", encoding="utf-8"
+                )
                 return result
         except Exception as error:
             return failure(stage, error)
@@ -371,11 +376,13 @@ async def execute_case(repo, runtime, simulator, case, config, destination, log)
                 await control_server.wait_closed()
             if relay:
                 await relay.close()
-            events = [json.loads(line) for line in events_path.read_text().splitlines()]
+            events = [
+                json.loads(line) for line in events_path.read_text(encoding="utf-8").splitlines()
+            ]
             save(destination / "trace.json", events)
             answer_path = destination / "handoff.json"
             if answer_path.exists():
-                trajectory = json.loads(answer_path.read_text())
+                trajectory = json.loads(answer_path.read_text(encoding="utf-8"))
                 trajectory["trajectory"] = {
                     "opcua_mcp_events": events,
                     "turns": [
@@ -454,7 +461,7 @@ def main():
     args.simulator = list(dict.fromkeys(args.simulator or ["bundled", "prosys"]))
     args.case = list(dict.fromkeys(args.case or EXPECTED))
     sys.path.insert(0, str(args.assetopsbench / "src"))
-    simulations = json.loads(args.config.read_text())
+    simulations = json.loads(args.config.read_text(encoding="utf-8"))
     save(
         args.output / "run-config.json",
         {

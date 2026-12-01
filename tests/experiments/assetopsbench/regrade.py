@@ -61,7 +61,9 @@ def main():
     else:
         scenarios = args.input / "scenarios.jsonl"
         trajectories = args.input / "trajectories"
-        expected = sum(bool(line.strip()) for line in scenarios.read_text().splitlines())
+        expected = sum(
+            bool(line.strip()) for line in scenarios.read_text(encoding="utf-8").splitlines()
+        )
         limitations = []
     report = Evaluator(default_scorer=SCORER).evaluate(
         trajectories_path=trajectories, scenarios_paths=[scenarios]

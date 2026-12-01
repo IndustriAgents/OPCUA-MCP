@@ -266,6 +266,22 @@ def test_the_example_lists_every_trajectory():
 
 
 @pytest.mark.parametrize("scenario", _example_scenarios(), ids=lambda scenario: scenario["id"])
+def test_the_example_keeps_each_response_once(scenario):
+    """Responses live in the MCP events; turns keep the tool names AssetOpsBench counts."""
+    trajectory = json.loads(
+        (EXAMPLE / "trajectories" / f"{scenario['id']}.json").read_text(encoding="utf-8")
+    )["trajectory"]
+    agent_calls = [
+        event["request"]["name"]
+        for event in trajectory["opcua_mcp_events"]
+        if event["kind"] == "agent_tool_call"
+    ]
+    turn_calls = [call for turn in trajectory["turns"] for call in turn["tool_calls"]]
+    assert [call["name"] for call in turn_calls] == agent_calls
+    assert not any("output" in call for call in turn_calls)
+
+
+@pytest.mark.parametrize("scenario", _example_scenarios(), ids=lambda scenario: scenario["id"])
 def test_the_example_scores_as_documented(scenario):
     trajectory = json.loads(
         (EXAMPLE / "trajectories" / f"{scenario['id']}.json").read_text(encoding="utf-8")

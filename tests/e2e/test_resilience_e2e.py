@@ -26,6 +26,7 @@ import pytest
 from asyncua import Client, Server, ua
 from asyncua.common.callback import CallbackType, ServerItemCallback
 from conftest import ALARM_CONDITION_NODE_ID, ALARM_TEMPERATURE_NODE_ID, _free_port
+from fixtures.relay import Relay
 from mcp import ClientSession
 from mcp.client.stdio import stdio_client
 from test_contract_parity import CONTRACT, normalized_catalogue
@@ -588,65 +589,6 @@ async def test_a_client_that_lists_once_can_use_everything_once_the_plant_is_bac
         assert not events.is_error, f"{impl}: {text_of(events)}"
 
 
-class _Relay:
-    """A loopback TCP relay to an OPC UA server that keeps running behind it.
-
-    Closing the relay is a network outage, not a server restart: the alarm mock
-    keeps its condition state, and a test can change that state while the MCP
-    server cannot see it. That is the case a cached answer would get wrong.
-    """
-
-    def __init__(self, port: int, target: int) -> None:
-        self.port = port
-        self._target = target
-        self._server: asyncio.AbstractServer | None = None
-        self._writers: set[asyncio.StreamWriter] = set()
-
-    async def open(self) -> None:
-        self._server = await asyncio.start_server(self._forward, "127.0.0.1", self.port)
-
-    async def close(self) -> None:
-        if self._server is None:
-            return
-        self._server.close()
-        for writer in tuple(self._writers):
-            writer.transport.abort()
-        await self._server.wait_closed()
-        self._server = None
-
-    async def _forward(self, reader, writer) -> None:
-        self._writers.add(writer)
-        upstream_writer = None
-        try:
-            upstream, upstream_writer = await asyncio.open_connection("127.0.0.1", self._target)
-            self._writers.add(upstream_writer)
-            pumps = [
-                asyncio.ensure_future(self._pump(reader, upstream_writer)),
-                asyncio.ensure_future(self._pump(upstream, writer)),
-            ]
-            # Either direction ending ends the connection, as a dropped link would.
-            _, pending = await asyncio.wait(pumps, return_when=asyncio.FIRST_COMPLETED)
-            for pump in pending:
-                pump.cancel()
-            await asyncio.gather(*pending, return_exceptions=True)
-        except OSError:
-            pass
-        finally:
-            for side in (writer, upstream_writer):
-                if side is not None:
-                    self._writers.discard(side)
-                    side.transport.abort()
-
-    @staticmethod
-    async def _pump(reader, writer) -> None:
-        try:
-            while data := await reader.read(65536):
-                writer.write(data)
-                await writer.drain()
-        except (ConnectionError, OSError):
-            pass
-
-
 async def _settle_alarm(control, active: bool, timeout: float = 10) -> None:
     state = await control.get_node(ALARM_CONDITION_NODE_ID).get_child(["0:ActiveState", "0:Id"])
     deadline = asyncio.get_running_loop().time() + timeout
@@ -680,7 +622,7 @@ async def test_an_alarm_refresh_after_an_outage_reports_the_state_it_finds(
         await _settle_alarm(control, True)
         before = await temperature.read_data_value()
 
-        relay = _Relay(_free_port(), endpoint.port)
+        relay = Relay(endpoint.port, port=_free_port())
         relay_url = f"opc.tcp://127.0.0.1:{relay.port}{endpoint.path}"
         try:
             async with connect(params_for(impl, relay_url)) as session:

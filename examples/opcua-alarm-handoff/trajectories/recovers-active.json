@@ -309,15 +309,7 @@
               "node_id": "ns=0;i=2253",
               "timeout_seconds": 5
             },
-            "output": {
-              "content": [
-                {
-                  "type": "text",
-                  "text": "endpoint_offline: Not connected to the OPC UA server at opc.tcp://127.0.0.1:56008/UA/Alarms: The connection cannot be established with server opc.tcp://127.0.0.1:56008/UA/Alarms .\nPlease check that the server is up and running or your network configuration.\nErr = (connect ECONNREFUSED 127.0.0.1:56008). Call get_server_status for details."
-                }
-              ],
-              "isError": true
-            }
+            "request_id": 2
           },
           {
             "name": "read_opcua_nodes",
@@ -326,28 +318,7 @@
                 "ns=1;i=1001"
               ]
             },
-            "output": {
-              "content": [
-                {
-                  "type": "text",
-                  "text": "{\n  \"data_type\": \"Double\",\n  \"engineering\": null,\n  \"node_id\": \"ns=1;i=1001\",\n  \"server_timestamp\": \"2026-12-01T02:22:37.839Z\",\n  \"source_timestamp\": \"2026-12-01T02:22:37.797Z\",\n  \"status\": \"Good\",\n  \"value\": 108,\n  \"write_access\": null\n}"
-                }
-              ],
-              "structuredContent": {
-                "result": [
-                  {
-                    "node_id": "ns=1;i=1001",
-                    "value": 108,
-                    "data_type": "Double",
-                    "status": "Good",
-                    "source_timestamp": "2026-12-01T02:22:37.797Z",
-                    "server_timestamp": "2026-12-01T02:22:37.839Z",
-                    "engineering": null,
-                    "write_access": null
-                  }
-                ]
-              }
-            }
+            "request_id": 3
           },
           {
             "name": "list_active_alarms",
@@ -355,32 +326,7 @@
               "node_id": "ns=0;i=2253",
               "timeout_seconds": 5
             },
-            "output": {
-              "content": [
-                {
-                  "type": "text",
-                  "text": "{\n  \"acked\": false,\n  \"active\": true,\n  \"condition_id\": \"ns=1;i=1002\",\n  \"condition_name\": \"HighTemperatureAlarm\",\n  \"event_id\": \"kOzp1b3uespoCMI4NN00xgAAAAE=\",\n  \"event_type\": \"ns=0;i=9341\",\n  \"message\": \"Condition is 100.000 and state is High\",\n  \"retain\": true,\n  \"severity\": 150,\n  \"source_name\": \"1:Temperature\",\n  \"source_node\": \"ns=1;i=1001\",\n  \"time\": \"2026-12-01T02:22:26.914Z\"\n}"
-                }
-              ],
-              "structuredContent": {
-                "result": [
-                  {
-                    "event_id": "kOzp1b3uespoCMI4NN00xgAAAAE=",
-                    "event_type": "ns=0;i=9341",
-                    "source_node": "ns=1;i=1001",
-                    "source_name": "1:Temperature",
-                    "time": "2026-12-01T02:22:26.914Z",
-                    "message": "Condition is 100.000 and state is High",
-                    "severity": 150,
-                    "condition_id": "ns=1;i=1002",
-                    "condition_name": "HighTemperatureAlarm",
-                    "active": true,
-                    "acked": false,
-                    "retain": true
-                  }
-                ]
-              }
-            }
+            "request_id": 4
           }
         ]
       }

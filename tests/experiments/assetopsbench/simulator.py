@@ -1,4 +1,7 @@
-"""Loopback simulator lifecycle and fault fixture for the alarm experiment."""
+"""Simulator lifecycle and ground-truth control for the alarm experiment.
+
+The outage itself is `tests/fixtures/relay.py`, shared with the e2e suite.
+"""
 
 import asyncio
 import os
@@ -28,59 +31,6 @@ def available_port():
     with socket.socket() as sock:
         sock.bind((HOST, 0))
         return sock.getsockname()[1]
-
-
-class SimulatorConnection:
-    """A local TCP relay that can cut the MCP path while the mock keeps running."""
-
-    def __init__(self, simulator_port):
-        self.simulator_port = simulator_port
-        self.port = 0
-        self.server = None
-        self.writers = set()
-
-    async def open(self):
-        self.server = await asyncio.start_server(self.forward, HOST, self.port)
-        self.port = self.server.sockets[0].getsockname()[1]
-
-    async def close(self):
-        self.server.close()
-        for writer in tuple(self.writers):
-            writer.transport.abort()
-        await self.server.wait_closed()
-
-    async def forward(self, incoming, incoming_writer):
-        self.writers.add(incoming_writer)
-        try:
-            outgoing, outgoing_writer = await asyncio.open_connection(HOST, self.simulator_port)
-            self.writers.add(outgoing_writer)
-            try:
-                # Close both sides as soon as either forwarding direction ends.
-                async with asyncio.TaskGroup() as transfers:
-
-                    def abort_pair(_task):
-                        incoming_writer.transport.abort()
-                        outgoing_writer.transport.abort()
-
-                    transfers.create_task(self.copy(incoming, outgoing_writer)).add_done_callback(
-                        abort_pair
-                    )
-                    transfers.create_task(self.copy(outgoing, incoming_writer)).add_done_callback(
-                        abort_pair
-                    )
-            finally:
-                self.writers.discard(outgoing_writer)
-                outgoing_writer.close()
-        finally:
-            self.writers.discard(incoming_writer)
-            incoming_writer.close()
-
-    @staticmethod
-    async def copy(reader, writer):
-        with suppress(ConnectionError):
-            while data := await reader.read(65536):
-                writer.write(data)
-                await writer.drain()
 
 
 @asynccontextmanager

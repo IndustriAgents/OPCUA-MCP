@@ -11,22 +11,25 @@ from contextlib import asynccontextmanager, nullcontext
 from datetime import timedelta
 from pathlib import Path
 
+SUITE = Path(__file__).resolve().parent
+REPO = SUITE.parents[2]
+# The relay is shared with the e2e suite, which imports it as `fixtures.relay`.
+sys.path.insert(1, str(REPO / "tests"))
+
 from evidence import ALARM_TOOL, READ_TOOL, endpoint_offline, rows, successful
-from fixtures import (
+from fixtures.relay import Relay
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
+from rubric import EXPECTED, RUBRIC_VERSION, SCORER, as_state, grade, score_verdict
+from simulator import (
     HOST,
     DependencyUnavailable,
     FixtureInvalid,
-    SimulatorConnection,
     endpoint,
     open_fixture,
     utc_now,
 )
-from mcp import ClientSession, StdioServerParameters
-from mcp.client.stdio import stdio_client
-from rubric import EXPECTED, RUBRIC_VERSION, SCORER, as_state, grade, score_verdict
 
-SUITE = Path(__file__).resolve().parent
-REPO = SUITE.parents[2]
 MODEL = "gpt-6.1-terra"
 RECONNECT_ENV = {
     "OPCUA_RECONNECT_INITIAL_DELAY_MS": "100",
@@ -273,7 +276,7 @@ async def execute_case(repo, runtime, simulator, case, config, destination, log)
                     evaluation_metadata={"opcua_fixture": config},
                 )
                 save(destination / "scenario.json", scenario.model_dump(mode="json"))
-                relay = SimulatorConnection(port)
+                relay = Relay(port)
                 await relay.open()
                 relay_port = relay.port
                 await relay.close()
@@ -385,6 +388,8 @@ async def execute_case(repo, runtime, simulator, case, config, destination, log)
                 trajectory = json.loads(answer_path.read_text(encoding="utf-8"))
                 trajectory["trajectory"] = {
                     "opcua_mcp_events": events,
+                    # AssetOpsBench counts tool calls from these names. The
+                    # native responses are kept once, in opcua_mcp_events.
                     "turns": [
                         {
                             "index": 0,
@@ -393,7 +398,7 @@ async def execute_case(repo, runtime, simulator, case, config, destination, log)
                                 {
                                     "name": event["request"]["name"],
                                     "input": event["request"]["arguments"],
-                                    "output": event["response"],
+                                    "request_id": event.get("request_id"),
                                 }
                                 for event in events
                                 if event["kind"] == "agent_tool_call"

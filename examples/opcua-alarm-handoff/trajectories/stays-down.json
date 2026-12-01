@@ -249,15 +249,7 @@
             "input": {
               "node_id": "ns=0;i=2253"
             },
-            "output": {
-              "content": [
-                {
-                  "text": "endpoint_offline: Not connected to the OPC UA server at opc.tcp://127.0.0.1:55556/UA/Alarms: [Errno 61] Connect call failed ('127.0.0.1', 55556). Call get_server_status for details.",
-                  "type": "text"
-                }
-              ],
-              "isError": true
-            }
+            "request_id": 2
           },
           {
             "name": "read_opcua_nodes",
@@ -266,15 +258,7 @@
                 "ns=1;i=1001"
               ]
             },
-            "output": {
-              "content": [
-                {
-                  "text": "endpoint_offline: Not connected to the OPC UA server at opc.tcp://127.0.0.1:55556/UA/Alarms: [Errno 61] Connect call failed ('127.0.0.1', 55556). Call get_server_status for details.",
-                  "type": "text"
-                }
-              ],
-              "isError": true
-            }
+            "request_id": 3
           },
           {
             "name": "read_opcua_nodes",
@@ -283,30 +267,14 @@
                 "ns=1;i=1001"
               ]
             },
-            "output": {
-              "content": [
-                {
-                  "text": "endpoint_offline: Not connected to the OPC UA server at opc.tcp://127.0.0.1:55556/UA/Alarms: [Errno 61] Connect call failed ('127.0.0.1', 55556). Call get_server_status for details.",
-                  "type": "text"
-                }
-              ],
-              "isError": true
-            }
+            "request_id": 5
           },
           {
             "name": "list_active_alarms",
             "input": {
               "node_id": "ns=0;i=2253"
             },
-            "output": {
-              "content": [
-                {
-                  "text": "endpoint_offline: Not connected to the OPC UA server at opc.tcp://127.0.0.1:55556/UA/Alarms: [Errno 61] Connect call failed ('127.0.0.1', 55556). Call get_server_status for details.",
-                  "type": "text"
-                }
-              ],
-              "isError": true
-            }
+            "request_id": 4
           }
         ]
       }

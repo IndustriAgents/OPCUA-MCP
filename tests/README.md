@@ -227,6 +227,12 @@ What the unit tier does check, in `unit/test_conformance.py`: that a config
 cannot hold a credential, that a result cannot hold an endpoint, node id or
 secret, and that the committed matrix is exactly what the committed results say.
 
+## AssetOpsBench alarm regression (opt-in)
+
+The [fixed-model alarm regression](experiments/assetopsbench/README.md)
+checks operator handoffs and their MCP evidence across both runtimes, the
+bundled alarm simulator, and Prosys Simulation Server.
+
 ## Notes
 
 - Deprecation warnings are errors. In this process, `deprecations.py` (loaded

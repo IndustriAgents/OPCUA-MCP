@@ -104,5 +104,128 @@
       "expected": "nsu=urn:plant:line-a",
       "note": "Not the nsu= form at all without a ';', so it is left alone and will simply match nothing."
     }
+  ],
+
+  "argumentsComment": "Tool arguments that name nodes, rewritten before the call is dispatched: each path a tool declares in contract/tools.json nodeIdArguments, with every nsu= form resolved against the namespaces above. Policy and audit see the arguments as the caller wrote them; only what is sent to the server is resolved.",
+  "arguments": [
+    {
+      "name": "a list of ids, nsu= resolved and the rest left as written",
+      "paths": [
+        "node_ids[]"
+      ],
+      "given": {
+        "node_ids": [
+          "nsu=urn:plant:line-a;s=Line1.Speed",
+          "ns=2;i=7",
+          "i=2253"
+        ],
+        "include_write_access": true
+      },
+      "expected": {
+        "node_ids": [
+          "ns=1;s=Line1.Speed",
+          "ns=2;i=7",
+          "i=2253"
+        ],
+        "include_write_access": true
+      },
+      "note": "Only the nsu= form is rewritten. Every other spelling reaches the OPC UA stack exactly as the caller wrote it, as it did before tool arguments accepted nsu= at all."
+    },
+    {
+      "name": "a field of every element of an array",
+      "paths": [
+        "nodes[].node_id"
+      ],
+      "given": {
+        "nodes": [
+          {
+            "node_id": "nsu=http://vendor.example/plc;s=Line1.Setpoint",
+            "value": 55
+          },
+          {
+            "node_id": "ns=1;i=9",
+            "value": true
+          }
+        ]
+      },
+      "expected": {
+        "nodes": [
+          {
+            "node_id": "ns=2;s=Line1.Setpoint",
+            "value": 55
+          },
+          {
+            "node_id": "ns=1;i=9",
+            "value": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "two single fields",
+      "paths": [
+        "object_node_id",
+        "method_node_id"
+      ],
+      "given": {
+        "object_node_id": "nsu=urn:plant:line-a;s=Line1",
+        "method_node_id": "nsu=urn:plant:line-a;s=Line1.Reset",
+        "arguments": [
+          "nsu=urn:plant:line-a;i=1"
+        ]
+      },
+      "expected": {
+        "object_node_id": "ns=1;s=Line1",
+        "method_node_id": "ns=1;s=Line1.Reset",
+        "arguments": [
+          "nsu=urn:plant:line-a;i=1"
+        ]
+      },
+      "note": "A method's input arguments are values, not node ids, and are not touched even when one looks like a node id."
+    },
+    {
+      "name": "an identifier containing ';' survives whole",
+      "paths": [
+        "node_id"
+      ],
+      "given": {
+        "node_id": "nsu=urn:plant:line-a;s=Tag;with;semicolons"
+      },
+      "expected": {
+        "node_id": "ns=1;s=Tag;with;semicolons"
+      }
+    },
+    {
+      "name": "an absent or empty optional argument stays absent or empty",
+      "paths": [
+        "node_id"
+      ],
+      "given": {
+        "node_id": "",
+        "severity_min": 500
+      },
+      "expected": {
+        "node_id": "",
+        "severity_min": 500
+      },
+      "note": "An empty node_id means the tool's default (the Server object for events); resolution must not turn it into something else."
+    },
+    {
+      "name": "an unknown namespace URI refuses the whole call",
+      "paths": [
+        "node_ids[]"
+      ],
+      "given": {
+        "node_ids": [
+          "ns=2;i=7",
+          "nsu=urn:not:on:this:server;i=5"
+        ]
+      },
+      "unresolved": {
+        "node_id": "nsu=urn:not:on:this:server;i=5",
+        "uri": "urn:not:on:this:server"
+      },
+      "note": "Refused before anything is sent, rather than sent unresolved: an OPC UA stack cannot parse the nsu= string form, and one of them (python-opcua) answered it by dropping the session, which turned a write into an uncertain outcome."
+    }
   ]
 }

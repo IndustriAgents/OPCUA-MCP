@@ -27,7 +27,12 @@ import {
 
 import { browseAllReferences } from "../build/browse.js";
 import { toDate } from "../build/dates.js";
-import { canonicalNodeId, namespaceUriForm, resolveNodeId } from "../build/node-ids.js";
+import {
+  canonicalNodeId,
+  namespaceUriForm,
+  resolveArgumentNodeIds,
+  resolveNodeId,
+} from "../build/node-ids.js";
 import { OpcuaConnection } from "../build/connection.js";
 import {
   EVENT_DEFAULTS,
@@ -1116,5 +1121,16 @@ describe("node id forms", () => {
     assert.equal(resolveNodeId("nsu=urn:plant:line-a;i=5", []), null);
     // ...while an index form needs no server to be understood.
     assert.equal(resolveNodeId("ns=2;i=5", []), "ns=2;i=5");
+  });
+
+  test("tool arguments resolve nsu= node ids as the shared fixture says", () => {
+    assert.ok(FIXTURE.arguments.length >= 6, "fixture shrank; the Python suite reads it too");
+    for (const { name, paths, given, expected, unresolved } of FIXTURE.arguments) {
+      const before = structuredClone(given);
+      const resolution = resolveArgumentNodeIds(given, paths, FIXTURE.namespaces);
+      if (unresolved) assert.deepEqual(resolution, { unresolved }, name);
+      else assert.deepEqual(resolution, { arguments: expected }, name);
+      assert.deepEqual(given, before, `${name}: the caller's arguments were modified`);
+    }
   });
 });

@@ -203,6 +203,14 @@ every connect and resolve URI-pinned entries against it, so the allowlist follow
 the node rather than the index. An entry naming a URI the server does not
 publish matches nothing and is reported on stderr at connect time.
 
+A tool call may name its nodes the same way. Any node id argument written
+`nsu=<uri>;…` (`node_ids`, `node_id`, a write's `nodes[].node_id`, a method's
+object and method) is resolved against the same NamespaceArray before the
+request is sent, so an agent can use the spelling the allowlist uses. Results
+report the resolved `ns=<index>;…` form; the audit record keeps the id as the
+caller wrote it. A URI the server does not publish refuses the call before
+anything is sent.
+
 Spelling does not matter: `i=2253` and `ns=0;i=2253` are the same node, entries
 are trimmed, and both runtimes canonicalise identically (pinned by
 `tests/fixtures/node-id-forms.json`).

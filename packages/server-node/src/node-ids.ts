@@ -65,3 +65,64 @@ export function resolveNodeId(raw: string, namespaces: readonly string[]): strin
   const index = namespaces.indexOf(uriForm.uri);
   return index < 0 ? null : `ns=${index};${uriForm.identifier}`;
 }
+
+/** A call's arguments with every `nsu=` node id resolved, or the one that cannot be. */
+export type ArgumentResolution =
+  | { arguments: Record<string, unknown>; unresolved?: undefined }
+  | { unresolved: { node_id: string; uri: string }; arguments?: undefined };
+
+/**
+ * A call's arguments as they are sent to the server: every node id at `paths`
+ * written as `nsu=<uri>;…` resolved to `ns=<index>;…` against `namespaces`.
+ *
+ * Neither OPC UA stack parses the `nsu=` string form, although the policy file
+ * accepts it and an agent that has read the policy will use it. Only that form
+ * is rewritten: any other spelling is sent exactly as the caller wrote it.
+ * `paths` are a tool's `nodeIdArguments` (`field`, `array[]`, `array[].field`).
+ *
+ * A URI the server does not publish names no node here, and the whole call is
+ * answered with it rather than sent: the first `unresolved` is returned, and
+ * nothing is rewritten. The arguments passed in are never modified.
+ */
+export function resolveArgumentNodeIds(
+  args: Record<string, unknown>,
+  paths: readonly string[],
+  namespaces: readonly string[]
+): ArgumentResolution {
+  let unresolved: { node_id: string; uri: string } | undefined;
+  const resolve = (value: unknown): unknown => {
+    if (typeof value !== "string" || unresolved) return value;
+    const uriForm = namespaceUriForm(value);
+    if (!uriForm) return value;
+    const resolved = resolveNodeId(value, namespaces);
+    if (resolved === null) unresolved = { node_id: value, uri: uriForm.uri };
+    return resolved ?? value;
+  };
+  let resolved = args;
+  for (const path of paths) resolved = mapAt(resolved, path.split("."), resolve);
+  return unresolved ? { unresolved } : { arguments: resolved };
+}
+
+/** `record` with `apply` run on what `path` selects, copied only where it changes. */
+function mapAt(
+  record: Record<string, unknown>,
+  path: readonly string[],
+  apply: (value: unknown) => unknown
+): Record<string, unknown> {
+  const [head, ...rest] = path;
+  const many = head.endsWith("[]");
+  const key = many ? head.slice(0, -2) : head;
+  if (!Object.prototype.hasOwnProperty.call(record, key)) return record;
+  const one = (value: unknown): unknown =>
+    rest.length === 0
+      ? apply(value)
+      : value && typeof value === "object" && !Array.isArray(value)
+        ? mapAt(value as Record<string, unknown>, rest, apply)
+        : value;
+  const current = record[key];
+  const next = many ? (Array.isArray(current) ? current.map(one) : current) : one(current);
+  const changed = Array.isArray(next)
+    ? next.some((item, index) => item !== (current as unknown[])[index])
+    : next !== current;
+  return changed ? { ...record, [key]: next } : record;
+}

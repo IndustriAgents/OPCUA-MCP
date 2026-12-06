@@ -13,6 +13,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   reports the alarm's new state, and unit tests cover the scorer and the
   committed example traces.
 
+- Both runtimes: tool arguments may name nodes as `nsu=<namespace-uri>;…`, the
+  form the write allowlist already accepted. Neither OPC UA stack parses it, so a
+  call that used it was authorised and then failed on the wire: node-opcua
+  answered "String cannot be coerced to a nodeId", and python-opcua dropped the
+  session, which turned a write into an uncertain outcome. Each node id argument,
+  declared per tool as `nodeIdArguments` in `contract/tools.json`, is now
+  resolved against the session's NamespaceArray before the request is sent, and
+  a URI the server does not publish is refused with that reason.
+
 - Python tooling: update pytest-asyncio from 1.4.1 to 1.4.1.post1 (#270).
 
 - Python tooling: update Ruff from 0.17.2 to 0.17.3 and pytest from 9.1.1 to 9.2.0 (#269).

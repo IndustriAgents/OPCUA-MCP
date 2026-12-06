@@ -1134,6 +1134,12 @@
           },
           "readGuard": {
             "type": "object"
+          },
+          "nodeIdArguments": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [

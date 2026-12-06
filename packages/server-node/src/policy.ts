@@ -2,7 +2,7 @@ import { readFileSync } from "fs";
 
 import { ACCESS_CLASSES } from "./access-classes.js";
 import { CONTRACT, type ToolGuard, type ToolSpec } from "./contract.js";
-import { namespaceUriForm, resolveNodeId } from "./node-ids.js";
+import { namespaceUriForm, resolveArgumentNodeIds, resolveNodeId } from "./node-ids.js";
 import { ContractRefusal, message } from "./errors.js";
 import { parseNumericString } from "./numeric.js";
 import type { Requirement } from "./policy-check.js";
@@ -1001,6 +1001,27 @@ export class ToolPolicy {
   /** A request's node id in the spelling this policy compares by, or null. */
   resolveNodeId(nodeId: string): string | null {
     return this.resolve(nodeId);
+  }
+
+  /** A call's arguments as they are sent to the server: `nsu=` node ids resolved.
+   *
+   * Against the NamespaceArray this session reported, the same one the policy
+   * authorised the call against — so the node the caller was allowed to touch
+   * and the node the request names are the same node. Authorisation and the
+   * audit record see the arguments as the caller wrote them; only the request
+   * sent to the server is rewritten. A URI this server does not publish refuses
+   * the call here, before anything is sent.
+   */
+  sendableArguments(tool: ToolSpec, args: Record<string, unknown>): Record<string, unknown> {
+    const resolution = resolveArgumentNodeIds(
+      args,
+      tool.nodeIdArguments ?? [],
+      this.namespaces ?? []
+    );
+    if (resolution.unresolved) {
+      throw new ContractRefusal(message("namespaceUriUnknown", resolution.unresolved));
+    }
+    return resolution.arguments;
   }
 
   /** `nodeId` written against the namespace URI rather than its index, or null.

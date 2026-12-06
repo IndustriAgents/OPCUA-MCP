@@ -845,6 +845,50 @@ async def test_a_uri_this_server_does_not_publish_denies_and_says_so(impl, opcua
 
 
 @pytest.mark.parametrize("impl", ["python", "node"])
+async def test_a_request_may_name_its_nodes_by_namespace_uri(impl, opcua_server):
+    """The policy file accepts `nsu=`, so an agent that has read it will use it.
+
+    Neither OPC UA stack parses the `nsu=` string form, so until the bridge
+    resolved it the write below was authorised by the URI-pinned entry and then
+    failed on the wire: node-opcua could not coerce it, and python-opcua's session
+    died on it, which made the write's outcome unknown. Written and read back by
+    URI, it has to land on the node the URI names.
+    """
+    if impl == "node" and not NODE_BUILD.exists():
+        pytest.skip("Node server not built")
+    node = f"nsu={MOCK_NAMESPACE_URI};i=13"
+
+    async with connect(uri_pinned_params(impl, opcua_server, node)) as session:
+        wrote = await session.call_tool(
+            "write_opcua_nodes", {"nodes": [{"node_id": node, "value": 36.5}]}
+        )
+        by_uri = await session.call_tool("read_opcua_nodes", {"node_ids": [node]})
+        by_index = await session.call_tool("read_opcua_nodes", {"node_ids": ["ns=2;i=13"]})
+
+    assert not wrote.is_error, f"{impl}: {text_of(wrote)}"
+    assert wrote.structured_content["result"][0]["status"] == "Good", f"{impl}: {text_of(wrote)}"
+    assert not by_uri.is_error, f"{impl}: {text_of(by_uri)}"
+    assert by_uri.structured_content["result"][0]["value"] == 36.5, f"{impl}: {text_of(by_uri)}"
+    assert by_index.structured_content["result"][0]["value"] == 36.5, f"{impl}: {text_of(by_index)}"
+
+
+@pytest.mark.parametrize("impl", ["python", "node"])
+async def test_a_request_naming_an_unpublished_uri_is_refused_before_it_is_sent(impl, opcua_server):
+    """Refused with the reason, and the session is still there for the next call."""
+    if impl == "node" and not NODE_BUILD.exists():
+        pytest.skip("Node server not built")
+    unknown = "nsu=http://not.published.example/plant;i=13"
+
+    async with connect(observe_params(impl, opcua_server)) as session:
+        refused = await session.call_tool("read_opcua_nodes", {"node_ids": ["ns=2;i=13", unknown]})
+        after = await session.call_tool("read_opcua_nodes", {"node_ids": ["ns=2;i=13"]})
+
+    assert refused.is_error is True, impl
+    assert "does not publish" in text_of(refused), f"{impl}: {text_of(refused)}"
+    assert not after.is_error, f"{impl}: {text_of(after)}"
+
+
+@pytest.mark.parametrize("impl", ["python", "node"])
 async def test_the_mock_publishes_the_namespace_its_nodes_live_in(impl, opcua_server):
     """The precondition for all of the above, asserted rather than assumed.
 

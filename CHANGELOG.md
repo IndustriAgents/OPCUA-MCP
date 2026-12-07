@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Examples and tests: add recorded OPC UA alarm handoffs, an offline
+  AssetOpsBench evidence scorer, and an opt-in fixed-model experiment. An e2e
+  test now checks on both runtimes that an alarm refresh after a network outage
+  reports the alarm's new state, and unit tests cover the scorer and the
+  committed example traces.
+
 - Both runtimes: tool arguments may name nodes as `nsu=<namespace-uri>;…`, the
   form the write allowlist already accepted. Neither OPC UA stack parses it, so a
   call that used it was authorised and then failed on the wire: node-opcua

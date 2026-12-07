@@ -1,0 +1,30 @@
+{
+  "bundled": {
+    "path": "/UA/Alarms",
+    "notifier_node": "ns=0;i=2253",
+    "signal_node": "ns=1;i=1001",
+    "condition_id": "ns=1;i=1002",
+    "alarm_name": "high-temperature alarm",
+    "signal_name": "temperature",
+    "values": {
+      "initial": 100,
+      "cleared": 20,
+      "active": 108
+    }
+  },
+  "prosys": {
+    "endpoint": "opc.tcp://127.0.0.1:53530/OPCUA/SimulationServer",
+    "notifier_node": "ns=0;i=2253",
+    "signal_node": "ns=6;s=MyLevel",
+    "condition_id": "ns=6;s=MyLevel.Alarm",
+    "alarm_name": "level alarm",
+    "signal_name": "level",
+    "hold_deadband": 2,
+    "values": {
+      "initial": 100,
+      "cleared": 50,
+      "active": 85
+    },
+    "measurement_tolerance": 4
+  }
+}

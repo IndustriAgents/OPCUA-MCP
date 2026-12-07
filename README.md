@@ -29,6 +29,18 @@ an overheat alarm with a suggested fix, and lowers the speed only after you
 approve it. When asked for more than the allowed limit, it refuses. Codex
 connects to the same server with one command.
 
+### Part 2: connect agents safely
+
+https://github.com/user-attachments/assets/8f52f0b2-3d99-46fa-83cf-27a8112ef00c
+
+In this 3-minute follow-up, the server first refuses an agent whose certificate
+it doesn't know, then accepts the same agent once its certificate is trusted in
+Prosys. Each agent signs in with its own account over an encrypted connection
+(Basic256Sha256, SignAndEncrypt). Claude, under the read-only `observe`
+profile, can read but not write. Codex, under `operator`, may set the conveyor
+speed only within 0–80 %: a request for 100 % is refused even after you click
+Allow. Every control call ends up in the audit log.
+
 ## What it does
 
 | | |
@@ -388,6 +400,9 @@ Control and alarm tools also need a verified server (a secured channel and a pin
 > By default the agent can only read, but the OPC UA connection is
 > **unencrypted and anonymous**. That's fine for a simulator or a lab, not for
 > real equipment. Secure the connection before connecting to anything that matters.
+
+The [Part 2 video](#part-2-connect-agents-safely) walks through the steps below
+against a real OPC UA server.
 
 **1. Secure the connection and pin the server.** Add these to your agent's
 `env` block, with paths to your own certificate files

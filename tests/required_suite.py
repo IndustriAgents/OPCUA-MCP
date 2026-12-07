@@ -99,7 +99,10 @@ REQUIRED_GROUPS: dict[str, Group] = {
     "history": Group("e2e/", _in("test_mcp_e2e.py", "test_event_history_e2e.py")),
     "aggregates": Group("e2e/", _uses("aggregate_opcua_server")),
     "events": Group("e2e/", _in("test_events_e2e.py", "test_event_history_e2e.py")),
-    "alarms & conditions": Group("e2e/", _uses("alarm_opcua_server")),
+    "alarms & conditions": Group(
+        "e2e/",
+        lambda item: _uses("alarm_opcua_server")(item) or _uses("owned_alarm_opcua_server")(item),
+    ),
     "resilience": Group("e2e/", _in("test_resilience_e2e.py")),
     "differential parity": Group(
         "e2e/", _in("test_runtime_differential.py", "test_contract_parity.py")

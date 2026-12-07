@@ -402,7 +402,7 @@ Control and alarm tools also need a verified server (a secured channel and a pin
 > real equipment. Secure the connection before connecting to anything that matters.
 
 The [Part 2 video](#part-2-connect-agents-safely) walks through the steps below
-against a real OPC UA server.
+against the Prosys simulation server.
 
 **1. Secure the connection and pin the server.** Add these to your agent's
 `env` block, with paths to your own certificate files

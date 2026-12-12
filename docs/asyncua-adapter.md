@@ -6,7 +6,8 @@ previous client as a rollback path for one release if an uncovered vendor
 incompatibility appears. Invalid selections refuse startup. Tool names, request
 schemas, policy/audit requirements and retry rules remain shared with Node.
 
-The tested asyncua range is `>=2.0.1,<2.1`; widening this minor ceiling requires
+The tested asyncua range is [`>=2.1.0,<2.2`](../packages/server-python/pyproject.toml);
+widening this minor ceiling requires
 requalifying receive and lifecycle hooks. The maintained path does not patch
 library classes. It owns a bounded protocol per client and disables autonomous
 watchdogs before they run, while keeping native secure-channel renewal. The

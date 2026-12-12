@@ -100,6 +100,7 @@ Every test runs against **both** server implementations.
 | `test_reads_recover_after_the_server_restarts` | The OPC UA server is stopped and restarted on the same endpoint; reads work again with no MCP restart |
 | `test_writes_recover_after_the_server_restarts` | The write path re-establishes a dead session too, and the value lands |
 | `test_status_reports_the_reconnection` | The server's *start time* has moved afterwards — proof of a new session, not a believed-in old one |
+| `test_an_alarm_refresh_after_an_outage_reports_the_state_it_finds` | One session reads the active alarm, then a relay cuts the link and the alarm clears or stays active behind it; no call answers during the outage, and once the link returns the first successful refresh and a newer reading report the new state, not the pre-outage one. Uses its own alarms mock |
 | `test_subscriptions_are_re_established_after_a_restart` | A subscription ID survives the outage and delivers again; its buffered changes survive with it |
 | `test_a_bad_retry_setting_is_rejected_at_startup` | An unparseable `OPCUA_RECONNECT_*` value stops both runtimes rather than silently defaulting |
 | `test_an_unsecured_session_reports_no_unexpected_deprecation` / `test_an_x509_user_session_reports_no_unexpected_deprecation` | Neither server prints a deprecation that is not on `fixtures/deprecation-allowlist.json` while connecting, reading, browsing, writing, or authenticating with an X.509 user certificate (#150) |
@@ -226,6 +227,20 @@ uv run --no-sync python -m conformance render
 What the unit tier does check, in `unit/test_conformance.py`: that a config
 cannot hold a credential, that a result cannot hold an endpoint, node id or
 secret, and that the committed matrix is exactly what the committed results say.
+
+## AssetOpsBench alarm experiment (opt-in)
+
+The [fixed-model alarm experiment](experiments/assetopsbench/README.md) asks one
+model for an operator handoff after a connection loss and scores the handoff
+against the agent's own MCP evidence. It runs across both runtimes, the bundled
+alarm simulator, and Prosys Simulation Server. It needs a Codex CLI account and
+is not part of CI.
+
+Its deterministic parts are part of the normal suite: the outage-and-recovery
+behaviour it depends on is
+`e2e/test_resilience_e2e.py::test_an_alarm_refresh_after_an_outage_reports_the_state_it_finds`,
+and the scorer's evidence rules and the committed example traces are checked by
+`unit/test_assetopsbench_rubric.py`.
 
 ## Notes
 

@@ -14,12 +14,21 @@ No OPC UA server and no MCP transport.
 
 from __future__ import annotations
 
+import copy
 import json
 from pathlib import Path
 
 import pytest
-from opcua_mcp_server.node_ids import canonical_node_id, namespace_uri_form, resolve_node_id
+from opcua_mcp_server.node_ids import (
+    canonical_node_id,
+    namespace_uri_form,
+    resolve_argument_node_ids,
+    resolve_node_id,
+)
 
+CONTRACT = json.loads(
+    (Path(__file__).resolve().parents[2] / "contract" / "tools.json").read_text(encoding="utf-8")
+)
 FIXTURE = json.loads(
     (Path(__file__).resolve().parents[1] / "fixtures" / "node-id-forms.json").read_text(
         encoding="utf-8"
@@ -70,3 +79,59 @@ def test_resolution_without_a_namespace_array_cannot_resolve_a_uri():
     assert resolve_node_id("nsu=urn:plant:line-a;i=5", []) is None
     # ...while an index form needs no server to be understood.
     assert resolve_node_id("ns=2;i=5", []) == "ns=2;i=5"
+
+
+@pytest.mark.parametrize("case", FIXTURE["arguments"], ids=lambda case: case["name"])
+def test_tool_arguments_resolve_namespace_uri_node_ids(case):
+    before = copy.deepcopy(case["given"])
+    resolved, unresolved = resolve_argument_node_ids(case["given"], case["paths"], NAMESPACES)
+    if "unresolved" in case:
+        assert resolved is None
+        assert unresolved == (case["unresolved"]["node_id"], case["unresolved"]["uri"])
+    else:
+        assert unresolved is None
+        assert resolved == case["expected"]
+    assert case["given"] == before, "the caller's arguments were modified"
+
+
+def test_argument_resolution_fixture_is_exercised():
+    assert len(FIXTURE["arguments"]) >= 6
+
+
+def _schema_has(schema, path):
+    """Whether an argument path (``field``, ``array[]``, ``array[].field``) is in a schema."""
+    for part in path.split("."):
+        many = part.endswith("[]")
+        schema = schema.get("properties", {}).get(part[:-2] if many else part)
+        if schema is None:
+            return False
+        if many:
+            schema = schema.get("items")
+            if schema is None:
+                return False
+    return True
+
+
+@pytest.mark.parametrize("tool", CONTRACT["tools"], ids=lambda tool: tool["name"])
+def test_every_node_id_argument_is_declared(tool):
+    """A node id the policy checks but dispatch does not resolve fails as an unparseable id.
+
+    So every path a guard or read guard names must also be a nodeIdArguments
+    path, and every nodeIdArguments path must exist in the tool's input schema.
+    """
+    declared = set(tool.get("nodeIdArguments", []))
+    guarded = set(tool.get("readGuard", {}).get("nodeIdPaths", []))
+    guard = tool.get("guard", {})
+    guarded |= set(guard.get("nodeIdPaths", []))
+    for pair in guard.get("methodPaths", []):
+        guarded |= {pair["objectPath"], pair["methodPath"]}
+    assert guarded <= declared, f"guarded but not resolved: {sorted(guarded - declared)}"
+    for path in declared:
+        assert _schema_has(tool["inputSchema"], path), f"{path} is not an argument"
+    # Any argument called node_id or *_node_id(s) names a node, guarded or not.
+    named = {
+        name + ("[]" if prop.get("type") == "array" else "")
+        for name, prop in tool["inputSchema"].get("properties", {}).items()
+        if name in ("node_id", "node_ids") or name.endswith(("_node_id", "_node_ids"))
+    }
+    assert named <= declared, f"node-id arguments not declared: {sorted(named - declared)}"

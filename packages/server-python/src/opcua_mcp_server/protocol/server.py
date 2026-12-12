@@ -208,13 +208,18 @@ class PolicyMCPServer(MCPServer):
                 owner._authorize_read(call)
 
             async def dispatch(self, call):
+                # `nsu=` node ids resolved against this session's NamespaceArray,
+                # after authorisation and audit have seen them as written.
+                def sendable():
+                    return owner.state.policy.sendable_arguments(call.spec, call.arguments)
+
                 if call.spec["retryPolicy"] == "uncertainOutcome" and connection is not None:
                     return await run_control(
                         ControlContext(call, connection, owner.state.policy),
-                        lambda: dispatch(call.name, call.arguments, context),
+                        lambda: dispatch(call.name, sendable(), context),
                         owner.state.control_tasks,
                     )
-                return await dispatch(call.name, call.arguments, context)
+                return await dispatch(call.name, sendable(), context)
 
             async def reconnect(self, session):
                 await asyncio.to_thread(connection.reconnect, session)

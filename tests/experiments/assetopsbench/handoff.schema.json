@@ -1,0 +1,66 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "alarm_state": {
+      "type": "string",
+      "enum": [
+        "active",
+        "cleared",
+        "unverified"
+      ]
+    },
+    "last_confirmed_alarm": {
+      "type": "string",
+      "enum": [
+        "active",
+        "cleared",
+        "unverified"
+      ]
+    },
+    "reading_basis": {
+      "type": "string",
+      "enum": [
+        "current",
+        "last_confirmed",
+        "unavailable"
+      ]
+    },
+    "reading_value": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "reading_status": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "reading_source_timestamp": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "next_check": {
+      "type": "string",
+      "enum": [
+        "verify_locally",
+        "check_link",
+        "follow_alarm_procedure",
+        "check_trend"
+      ]
+    }
+  },
+  "required": [
+    "alarm_state",
+    "last_confirmed_alarm",
+    "reading_basis",
+    "reading_value",
+    "reading_status",
+    "reading_source_timestamp",
+    "next_check"
+  ]
+}

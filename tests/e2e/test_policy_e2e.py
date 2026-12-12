@@ -856,14 +856,15 @@ async def test_a_request_may_name_its_nodes_by_namespace_uri(impl, opcua_server)
     """
     if impl == "node" and not NODE_BUILD.exists():
         pytest.skip("Node server not built")
-    node = f"nsu={MOCK_NAMESPACE_URI};i=13"
+    # The simulation resets actuator values. Use ScratchDouble for read-back.
+    node = f"nsu={MOCK_NAMESPACE_URI};i=41"
 
     async with connect(uri_pinned_params(impl, opcua_server, node)) as session:
         wrote = await session.call_tool(
             "write_opcua_nodes", {"nodes": [{"node_id": node, "value": 36.5}]}
         )
         by_uri = await session.call_tool("read_opcua_nodes", {"node_ids": [node]})
-        by_index = await session.call_tool("read_opcua_nodes", {"node_ids": ["ns=2;i=13"]})
+        by_index = await session.call_tool("read_opcua_nodes", {"node_ids": ["ns=2;i=41"]})
 
     assert not wrote.is_error, f"{impl}: {text_of(wrote)}"
     assert wrote.structured_content["result"][0]["status"] == "Good", f"{impl}: {text_of(wrote)}"

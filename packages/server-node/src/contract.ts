@@ -77,6 +77,9 @@ export interface ToolSpec {
   reportsCompleteness?: boolean;
   guard?: ToolGuard;
   readGuard?: ReadGuard;
+  /** Argument paths holding node ids (`field`, `array[]`, `array[].field`), so
+   *  an `nsu=<uri>;…` id can be resolved before the request is sent. */
+  nodeIdArguments?: string[];
   annotations: {
     readOnlyHint: boolean;
     destructiveHint: boolean;

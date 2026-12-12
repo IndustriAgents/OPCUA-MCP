@@ -17,8 +17,8 @@ from types import MappingProxyType
 from typing import Any
 
 from .contract import CONTRACT
-from .errors import message
-from .node_ids import namespace_uri_form, resolve_node_id
+from .errors import ApplicationRefusal, message
+from .node_ids import namespace_uri_form, resolve_argument_node_ids, resolve_node_id
 from .numeric import js_number, json_text, parse_numeric_string
 
 _POLICY_CHECK = CONTRACT["policyCheck"]
@@ -1129,6 +1129,27 @@ class ToolPolicy:
         if node_id.startswith("/"):
             return self._paths.get(node_id)
         return resolve_node_id(node_id, self._namespaces or [])
+
+    def sendable_arguments(
+        self, tool: Mapping[str, Any], arguments: Mapping[str, Any]
+    ) -> dict[str, Any]:
+        """A call's arguments as they are sent to the server: ``nsu=`` node ids resolved.
+
+        Against the NamespaceArray this session reported, the same one the policy
+        authorised the call against — so the node the caller was allowed to touch
+        and the node the request names are the same node. Authorisation and the
+        audit record see the arguments as the caller wrote them; only the request
+        sent to the server is rewritten. A URI this server does not publish
+        refuses the call here, before anything is sent.
+        """
+        resolved, unresolved = resolve_argument_node_ids(
+            arguments, tool.get("nodeIdArguments", []), self._namespaces or []
+        )
+        if unresolved is not None:
+            node_id, uri = unresolved
+            raise ApplicationRefusal(message("namespaceUriUnknown", node_id=node_id, uri=uri))
+        assert resolved is not None
+        return resolved
 
     def uri_form(self, node_id: str) -> str | None:
         """``node_id`` as ``nsu=<uri>;<identifier>``, or None where it cannot be said.

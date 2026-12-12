@@ -223,7 +223,11 @@ export class OpcuaTools {
                 call,
                 this.conn,
                 this.policy,
-                () => this.invokeFeature(call.spec.name, call.arguments),
+                () =>
+                  this.invokeFeature(
+                    call.spec.name,
+                    this.policy.sendableArguments(call.spec, call.arguments)
+                  ),
                 signal
               ),
         isConnectionError,

@@ -368,6 +368,9 @@ the ADR and expected to stay until a library change retires it (usually
 [#144](https://github.com/IndustriAgents/OPCUA-MCP/issues/144), the move to
 `asyncua`).
 
+For the original parity findings and their regression evidence, see the
+[archived #157 resolution](archive/parity-resolution-157.md).
+
 | ID | What differs | Could retire it |
 |---|---|---|
 | `python-client-backend` | Python uses the maintained client by default; `OPCUA_PYTHON_BACKEND=legacy` selects the one-release rollback path. Node uses node-opcua-client. | — |

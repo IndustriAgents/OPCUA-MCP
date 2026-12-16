@@ -1,20 +1,19 @@
 <div align="center">
 
-# 🏭 OPC UA MCP Server
+# OPC UA MCP Server
 
 **Connect Claude, Codex, Gemini and any other MCP agent to machines over OPC UA.<br>
 Read live data, watch for alarms and, only when you allow it, control equipment.**
 
 [![npm version](https://img.shields.io/npm/v/opcua-mcp-server)](https://www.npmjs.com/package/opcua-mcp-server)
 [![PyPI version](https://img.shields.io/pypi/v/opcua-mcp-server)](https://pypi.org/project/opcua-mcp-server/)
-[![npm downloads](https://img.shields.io/npm/dm/opcua-mcp-server)](https://www.npmjs.com/package/opcua-mcp-server)
 [![CI](https://github.com/IndustriAgents/OPCUA-MCP/actions/workflows/ci.yml/badge.svg)](https://github.com/IndustriAgents/OPCUA-MCP/actions/workflows/ci.yml)
-[![MCP](https://img.shields.io/badge/MCP-compatible-purple)](https://modelcontextprotocol.io)
-[![License: MIT](https://img.shields.io/github/license/IndustriAgents/OPCUA-MCP)](LICENSE)
 
 [Watch the demo](#see-it-in-action) · [Quick start](#quick-start) · [Try it without hardware](#try-it-without-hardware) · [Connect your agent](#connect-your-agent) · [Tools](#tools) · [Safety](#safety-and-production) · [Docs](#documentation)
 
 [Official MCP Registry](https://registry.modelcontextprotocol.io/?q=io.github.midhunxavier%2Fopcua) · [Glama](https://glama.ai/mcp/servers/IndustriAgents/OPCUA-MCP) · [HardwareMCP](https://hardwaremcp.khanex.ai/servers/industriagents-opcua-mcp/)
+
+[Protocol directory](https://github.com/IndustriAgents/IndustriConnect#projects-overview) · [Community](https://github.com/IndustriAgents)
 
 </div>
 
@@ -471,3 +470,7 @@ MIT — see [LICENSE](LICENSE).
 Tool inputs and structured results use JSON Schema draft 2020-12 with generated
 TypeScript/Python types and CI drift checks. See
 [contract generation](docs/contract-generation.md) for the authoring workflow.
+
+## Community resources
+
+[Project standards](https://github.com/IndustriAgents/.github/blob/main/PROJECT_STANDARDS.md) · [Get help](https://github.com/IndustriAgents/.github/blob/main/SUPPORT.md) · [Research and roadmap](https://github.com/IndustriAgents/.github/blob/main/ROADMAP.md)

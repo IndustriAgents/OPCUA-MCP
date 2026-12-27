@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Add a read-only MCP shift report example with sensor discovery and history statistics (#278).
+
 - Examples and tests: add recorded OPC UA alarm handoffs, an offline
   AssetOpsBench evidence scorer, and an opt-in fixed-model experiment. An e2e
   test now checks on both runtimes that an alarm refresh after a network outage

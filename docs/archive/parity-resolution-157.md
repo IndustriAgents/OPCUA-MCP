@@ -1,10 +1,13 @@
+> **Archived.** This records how issue #157 was resolved. See the
+> [compatibility guide](../compatibility.md#runtime-differences) for current differences.
+
 # Runtime parity resolution for #157
 
 This maps the original 34 findings in [#157](https://github.com/IndustriAgents/OPCUA-MCP/issues/157)
 to their decisions and regression evidence. Both runtimes remain first-class under
-[ADR 0001](adr/0001-two-first-class-runtimes.md). The native-library differences
-that remain deliberate are described in [the compatibility reference](compatibility.md#runtime-differences)
-and `contract/runtime-differences.json`; they are not implicit exceptions to the contract.
+[ADR 0001](../adr/0001-two-first-class-runtimes.md). The native-library differences
+that remain deliberate are described in [the compatibility reference](../compatibility.md#runtime-differences)
+and [the runtime differences contract](../../contract/runtime-differences.json); they are not implicit exceptions to the contract.
 
 | Finding | Decision | Regression evidence |
 |---|---|---|

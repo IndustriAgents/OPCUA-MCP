@@ -82,7 +82,8 @@ async def report(minutes: int) -> str:
             values = [r["value"] for r in history["result"] if good_number(r)]
             stats = (
                 [f"{v:.3g}" for v in (min(values), max(values), statistics.mean(values))]
-                if values else ["—"] * 3
+                if values
+                else ["—"] * 3
             )
             reading = current.get(node_id, {})
             completeness = history.get("completeness", {})

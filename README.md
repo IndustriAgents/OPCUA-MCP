@@ -1,20 +1,19 @@
 <div align="center">
 
-# 🏭 OPC UA MCP Server
+# OPC UA MCP Server
 
 **Connect Claude, Codex, Gemini and any other MCP agent to machines over OPC UA.<br>
 Read live data, watch for alarms and, only when you allow it, control equipment.**
 
 [![npm version](https://img.shields.io/npm/v/opcua-mcp-server)](https://www.npmjs.com/package/opcua-mcp-server)
 [![PyPI version](https://img.shields.io/pypi/v/opcua-mcp-server)](https://pypi.org/project/opcua-mcp-server/)
-[![npm downloads](https://img.shields.io/npm/dm/opcua-mcp-server)](https://www.npmjs.com/package/opcua-mcp-server)
 [![CI](https://github.com/IndustriAgents/OPCUA-MCP/actions/workflows/ci.yml/badge.svg)](https://github.com/IndustriAgents/OPCUA-MCP/actions/workflows/ci.yml)
-[![MCP](https://img.shields.io/badge/MCP-compatible-purple)](https://modelcontextprotocol.io)
-[![License: MIT](https://img.shields.io/github/license/IndustriAgents/OPCUA-MCP)](LICENSE)
 
 [Watch the demo](#see-it-in-action) · [Quick start](#quick-start) · [Try it without hardware](#try-it-without-hardware) · [Connect your agent](#connect-your-agent) · [Tools](#tools) · [Safety](#safety-and-production) · [Docs](#documentation)
 
 [Official MCP Registry](https://registry.modelcontextprotocol.io/?q=io.github.midhunxavier%2Fopcua) · [Glama](https://glama.ai/mcp/servers/IndustriAgents/OPCUA-MCP) · [HardwareMCP](https://hardwaremcp.khanex.ai/servers/industriagents-opcua-mcp/)
+
+[Protocol directory](https://github.com/IndustriAgents/IndustriConnect#projects-overview) · [Community](https://github.com/IndustriAgents)
 
 </div>
 
@@ -28,6 +27,18 @@ It reads the live values, checks the conveyor every minute on its own, reports
 an overheat alarm with a suggested fix, and lowers the speed only after you
 approve it. When asked for more than the allowed limit, it refuses. Codex
 connects to the same server with one command.
+
+### Part 2: connect agents safely
+
+https://github.com/user-attachments/assets/8f52f0b2-3d99-46fa-83cf-27a8112ef00c
+
+In this 3-minute follow-up, the server first refuses an agent whose certificate
+it doesn't know, then accepts the same agent once its certificate is trusted in
+Prosys. Each agent signs in with its own account over an encrypted connection
+(Basic256Sha256, SignAndEncrypt). Claude, under the read-only `observe`
+profile, can read but not write. Codex, under `operator`, may set the conveyor
+speed only within 0–80 %: a request for 100 % is refused even after you click
+Allow. Every control call ends up in the audit log.
 
 ## What it does
 
@@ -389,6 +400,9 @@ Control and alarm tools also need a verified server (a secured channel and a pin
 > **unencrypted and anonymous**. That's fine for a simulator or a lab, not for
 > real equipment. Secure the connection before connecting to anything that matters.
 
+The [Part 2 video](#part-2-connect-agents-safely) walks through the steps below
+against the Prosys simulation server.
+
 **1. Secure the connection and pin the server.** Add these to your agent's
 `env` block, with paths to your own certificate files
 ([certificate guide](docs/certificates.md)):
@@ -471,3 +485,7 @@ MIT — see [LICENSE](LICENSE).
 Tool inputs and structured results use JSON Schema draft 2020-12 with generated
 TypeScript/Python types and CI drift checks. See
 [contract generation](docs/contract-generation.md) for the authoring workflow.
+
+## Community resources
+
+[Project standards](https://github.com/IndustriAgents/.github/blob/main/PROJECT_STANDARDS.md) · [Get help](https://github.com/IndustriAgents/.github/blob/main/SUPPORT.md) · [Research and roadmap](https://github.com/IndustriAgents/.github/blob/main/ROADMAP.md)

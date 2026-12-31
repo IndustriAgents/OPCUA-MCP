@@ -1,5 +1,33 @@
 # OPC UA MCP — Tool Usage Examples
 
+## Shift report from a plain MCP client
+
+[`examples/shift_report.py`](../examples/shift_report.py) discovers the simulated
+plant's sensors and reads their current values and history through the bridge.
+It uses the `observe` profile and makes no write or method calls. With the mock
+server running, use `uv run --no-sync python examples/shift_report.py --minutes 5`.
+The default window is ten minutes. Statistics include only good numeric samples;
+check the history column before treating them as a complete window.
+
+Example output (values vary):
+
+```text
+| Sensor | Current | Status | Min | Max | Mean | Good samples | History |
+|---|---:|---|---:|---:|---:|---:|---|
+| 2:Temperature | 26.1 | Good | 25.8 | 26.3 | 26.0 | 30 | complete |
+```
+
+## Shift report from a Node MCP client
+
+[`examples/shift_report.mjs`](../examples/shift_report.mjs) discovers sensors and
+reads current values and history through the Node bridge in the `observe` profile.
+It uses the MCP SDK directly and makes no write or method calls. With the mock
+server running and the Node bridge built in `packages/server-node`, run
+`node examples/shift_report.mjs --minutes 5` from the repository root.
+The default window is ten minutes. Only good, finite numeric samples enter the
+statistics. The history column distinguishes complete from partial or unknown
+results. Run `node --test examples/shift_report.test.mjs` for the local checks.
+
 Concrete, tested examples for every tool exposed by the Python and Node MCP
 servers, driven against the mock **Industrial Control System** OPC UA server.
 Outputs below are real (abbreviated) responses captured end-to-end.

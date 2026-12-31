@@ -1,5 +1,22 @@
 # OPC UA MCP — Tool Usage Examples
 
+## Shift report from a plain MCP client
+
+[`examples/shift_report.py`](../examples/shift_report.py) discovers the simulated
+plant's sensors and reads their current values and history through the bridge.
+It uses the `observe` profile and makes no write or method calls. With the mock
+server running, use `uv run --no-sync python examples/shift_report.py --minutes 5`.
+The default window is ten minutes. Statistics include only good numeric samples;
+check the history column before treating them as a complete window.
+
+Example output (values vary):
+
+```text
+| Sensor | Current | Status | Min | Max | Mean | Good samples | History |
+|---|---:|---|---:|---:|---:|---:|---|
+| 2:Temperature | 26.1 | Good | 25.8 | 26.3 | 26.0 | 30 | complete |
+```
+
 ## Shift report from a Node MCP client
 
 [`examples/shift_report.mjs`](../examples/shift_report.mjs) discovers sensors and

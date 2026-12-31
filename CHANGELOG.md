@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Add a read-only MCP shift report example with sensor discovery and history statistics (#278).
+
 - Examples: add a read-only Node MCP shift report with sensor discovery and
   history coverage indicators.
 
